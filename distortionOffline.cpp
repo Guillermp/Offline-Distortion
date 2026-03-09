@@ -40,27 +40,21 @@ std::vector<float> designLowpassFIR(int taps, float cutoff) // cutoff is in norm
     return h;
 }
 
-// Linear interpolation upsampler
-std::vector<float> upsampleLinear(const std::vector<float>& input, int L)
+// Zero inserter upsampler
+std::vector<float> upsample(const std::vector<float>& input, int L)
 {
     if (input.size() < 2 || L <= 1) return input;
 
-    std::vector<float> output;
-    output.reserve((input.size() - 1) * size_t(L) + 1);
+    // Zero-insertion
+    std::vector<float> upsampled(input.size() * size_t(L), 0.0f);
+    for (size_t n = 0; n < input.size(); ++n)
+        upsampled[n * size_t(L)] = float(L) * input[n]; // scale to preserve gain
 
-    for (size_t n = 0; n + 1 < input.size(); ++n) {
-        float x0 = input[n];
-        float x1 = input[n + 1];
-
-        for (int k = 0; k < L; ++k) {
-            float frac = float(k) / float(L);
-            float y = (1.0f - frac) * x0 + frac * x1;  // linear interp
-            output.push_back(y);
-        }
-    }
-
-    output.push_back(input.back());
-    return output;
+    // LPF (on the input)
+    const int taps = 63;
+    const float cutoff = 0.5f / float(L);
+    const std::vector<float> h = designLowpassFIR(taps, cutoff);
+    return convolveSame(upsampled, h);
 }
 
 
@@ -178,7 +172,7 @@ std::vector<float> characteristicCurve(const std::vector<float>& input, float in
 
 std::vector<float> offline_distortion(const std::vector<float> & signal){
     int L = 4;
-    std::vector<float> upsampledSignal = upsampleLinear(signal, L);
-    upsampledSignal = characteristicCurve(upsampledSignal, 5,3);
+    std::vector<float> upsampledSignal = upsample(signal, L);
+    upsampledSignal = characteristicCurve(upsampledSignal, 6, 4);
     return downsample(upsampledSignal, L);
 }

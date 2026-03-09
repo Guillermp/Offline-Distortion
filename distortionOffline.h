@@ -9,7 +9,7 @@
 std::vector<float> designLowpassFIR(int taps, float cutoff); // cutoff is in normalized frequency
 
 // Linear interpolation upsampler
-std::vector<float> upsampleLinear(const std::vector<float>& input, int L);
+std::vector<float> upsample(const std::vector<float>& input, int L);
 
 // FIR convolution
 static std::vector<float> convolveSame(const std::vector<float>& x, const std::vector<float>& h);
